@@ -174,7 +174,9 @@ func (a *App) Startup(ctx context.Context) {
 	if err := prepareSecureMedia(); err != nil {
 		a.logf("startup: secure media dir: %v", err)
 	}
-	if !serverMode {
+	if serverMode {
+		webTransfers.cleanStaleTransfers()
+	} else {
 		a.startTray()
 	}
 	// Resolve any persisted macOS App Store security-scoped sync folder
@@ -312,6 +314,9 @@ const slowInvoke = time.Second
 
 func (a *App) Invoke(command string, payload map[string]any) (result any, err error) {
 	start := time.Now()
+	if serverMode {
+		defer webTransfers.callStarted()()
+	}
 	defer a.recoverInvoke(command, &err)
 	result, err = a.invoke(command, payload)
 	if err == nil && windowMailMutations[command] && a.hasThreadWindows() {

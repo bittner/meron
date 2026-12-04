@@ -27,7 +27,7 @@ func (a *App) saveDownloadDialog(options wailsRuntime.SaveDialogOptions) (string
 // rememberSavedFile records the folder of a file saveDownloadDialog chose,
 // once it has been written.
 func (a *App) rememberSavedFile(dest string) {
-	if dest != "" && !useFileChooserPortal() {
+	if dest != "" && !useFileChooserPortal() && !serverMode {
 		a.rememberDownloadDir(filepath.Dir(dest))
 	}
 }

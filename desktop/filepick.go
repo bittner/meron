@@ -195,6 +195,12 @@ func safeFilename(name string) string {
 }
 
 func openSystemFile(path string) error {
+	// The web version can't open anything on the server's screen; the browser
+	// downloads the file instead.
+	if serverMode {
+		webTransfers.offerFile(path)
+		return nil
+	}
 	// macOS goes through NSWorkspace rather than `open`, because the App Store
 	// build is sandboxed and the sandbox denies exec'ing it.
 	if runtime.GOOS == "darwin" {
