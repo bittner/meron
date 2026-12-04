@@ -224,7 +224,9 @@ type ThreadListRequest struct {
 type AttachmentInput struct {
 	Filename string `json:"filename"`
 	Mime     string `json:"mime"`
-	Data     string `json:"data"` // base64 encoded
+	Data     string `json:"data"` // base64 encoded, when there is no key
+	// Key names the file in the media folder (composer_media.go).
+	Key      string `json:"key,omitempty"`
 	InlineID string `json:"inline_id"`
 }
 

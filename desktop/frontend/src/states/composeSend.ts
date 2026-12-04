@@ -6,7 +6,8 @@ import { ui$ } from './ui'
 import { accounts$ } from './accounts'
 import { getActiveThread } from './mail'
 import { mail$ } from './mailState'
-import { LOCAL_SEND_PREFIX } from './pendingSends'
+import { LOCAL_SEND_PREFIX, outgoingAttachment } from './pendingSends'
+import { attachmentSrc } from '../lib/composerMedia'
 import { ownSentCrypto } from '../lib/crypto'
 import { htmlToText, resolveInlineCids } from '../lib/html'
 import { undeliveredOf } from './undelivered'
@@ -59,12 +60,7 @@ export async function sendComposed(args: {
     html,
     in_reply_to: args.inReplyTo ?? '',
     references: args.references ?? '',
-    attachments: args.attachments.map((a) => ({
-      filename: a.filename,
-      mime: a.mime,
-      data: a.data,
-      inline_id: a.inlineId ?? '',
-    })),
+    attachments: args.attachments.map(outgoingAttachment),
   })
   return undeliveredOf(result)
 }
@@ -124,7 +120,7 @@ export function appendSentMessage(args: {
       mime: a.mime,
       size: a.size,
       key: null,
-      url: a.mime.startsWith('image/') || a.mime.startsWith('video/') ? `data:${a.mime};base64,${a.data}` : null,
+      url: a.mime.startsWith('image/') || a.mime.startsWith('video/') ? attachmentSrc(a) : null,
     })),
   }
   mail$.messages.push(sent)
@@ -187,12 +183,7 @@ export async function saveComposedDraft(args: {
     in_reply_to: args.inReplyTo ?? '',
     references: args.references ?? '',
     draft_id: draftMessageId,
-    attachments: args.attachments.map((a) => ({
-      filename: a.filename,
-      mime: a.mime,
-      data: a.data,
-      inline_id: a.inlineId ?? '',
-    })),
+    attachments: args.attachments.map(outgoingAttachment),
   })
   try {
     await request

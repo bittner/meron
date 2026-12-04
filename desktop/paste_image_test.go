@@ -76,68 +76,6 @@ func TestCopyImageRejectsInvalidKeyBeforeClipboardAccess(t *testing.T) {
 	}
 }
 
-func TestWriteMediaFileWritesDecodedDataWithSafeGeneratedName(t *testing.T) {
-	setupMediaTestEnv(t)
-
-	app := &App{}
-	res, err := app.writeMediaFile(map[string]any{
-		"filename": "note.image.jpeg",
-		"data":     base64.StdEncoding.EncodeToString([]byte("image bytes")),
-	})
-	if err != nil {
-		t.Fatalf("writeMediaFile error: %v", err)
-	}
-
-	url, ok := res.(string)
-	if !ok {
-		t.Fatalf("writeMediaFile result = %#v, want string", res)
-	}
-	if !strings.HasPrefix(url, "/media/") || !strings.HasSuffix(url, ".jpeg") {
-		t.Fatalf("writeMediaFile url = %q", url)
-	}
-	key := strings.TrimPrefix(url, "/media/")
-	if strings.ContainsAny(key, `/\`) {
-		t.Fatalf("writeMediaFile key contains path separator: %q", key)
-	}
-	path := filepath.Join(mediaDir(), key)
-	got, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("read written media file: %v", err)
-	}
-	if string(got) != "image bytes" {
-		t.Fatalf("written media content = %q", got)
-	}
-}
-
-func TestWriteMediaFileDefaultsMissingExtensionToPNG(t *testing.T) {
-	setupMediaTestEnv(t)
-
-	app := &App{}
-	res, err := app.writeMediaFile(map[string]any{
-		"filename": "pasted-image",
-		"data":     base64.StdEncoding.EncodeToString([]byte("image bytes")),
-	})
-	if err != nil {
-		t.Fatalf("writeMediaFile error: %v", err)
-	}
-	url := res.(string)
-	if !strings.HasSuffix(url, ".png") {
-		t.Fatalf("writeMediaFile url = %q, want .png suffix", url)
-	}
-}
-
-func TestWriteMediaFileRejectsMissingAndInvalidData(t *testing.T) {
-	setupMediaTestEnv(t)
-
-	app := &App{}
-	if _, err := app.writeMediaFile(map[string]any{"filename": "x.png"}); err == nil || !strings.Contains(err.Error(), "missing data") {
-		t.Fatalf("missing data err = %v", err)
-	}
-	if _, err := app.writeMediaFile(map[string]any{"filename": "x.png", "data": "not-base64"}); err == nil || !strings.Contains(err.Error(), "decode base64") {
-		t.Fatalf("invalid base64 err = %v", err)
-	}
-}
-
 func TestWriteAvatarFileWritesValidatedImageWithSanitizedAccount(t *testing.T) {
 	setupMediaTestEnv(t)
 

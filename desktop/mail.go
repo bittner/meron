@@ -1,12 +1,10 @@
 package meron
 
 import (
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -1035,28 +1033,6 @@ func (a *App) saveMessageEml(payload map[string]any) (any, error) {
 	return map[string]any{"saved": true, "path": dest}, nil
 }
 
-// readAttachment reads an attachment the sidecar already wrote under the media
-// dir and returns it base64-encoded, for pulling a stored attachment back into
-// the composer (e.g. "Edit as New Message").
-func (a *App) readAttachment(payload map[string]any) (any, error) {
-	key, _ := payload["key"].(string)
-	src, err := mediaFilePath(key)
-	if err != nil {
-		return nil, err
-	}
-
-	data, err := os.ReadFile(src)
-	if err != nil {
-		return nil, fmt.Errorf("read attachment: %w", err)
-	}
-	mime := http.DetectContentType(data)
-	return map[string]any{
-		"data": base64.StdEncoding.EncodeToString(data),
-		"mime": mime,
-		"size": len(data),
-	}, nil
-}
-
 // deleteFolder lets delete callers override the thread id's nominal folder with
 // the message/thread row's current folder. Thread ids can outlive a move, and a
 // UID/thread key is only meaningful within its source mailbox.
@@ -1100,6 +1076,10 @@ func (a *App) mailSend(payload map[string]any) (any, error) {
 	if a.sidecar == nil || !a.sidecar.Started() {
 		return nil, a.engineUnavailable()
 	}
+	attachments, err := sidecarAttachments(req.Attachments)
+	if err != nil {
+		return nil, err
+	}
 	params := map[string]any{
 		"account":     req.AccountID,
 		"to":          req.To,
@@ -1113,7 +1093,7 @@ func (a *App) mailSend(payload map[string]any) (any, error) {
 		"reply_to":    req.ReplyTo,
 		"from":        req.From,
 		"message_id":  req.MessageID,
-		"attachments": req.Attachments,
+		"attachments": attachments,
 		"encrypt":     req.Encrypt,
 		"plain":       req.Plain,
 	}
@@ -1150,6 +1130,10 @@ func (a *App) mailSaveDraft(payload map[string]any) (any, error) {
 	if a.sidecar == nil || !a.sidecar.Started() {
 		return nil, a.engineUnavailable()
 	}
+	attachments, err := sidecarAttachments(req.Attachments)
+	if err != nil {
+		return nil, err
+	}
 	params := map[string]any{
 		"account":     req.AccountID,
 		"to":          req.To,
@@ -1163,7 +1147,7 @@ func (a *App) mailSaveDraft(payload map[string]any) (any, error) {
 		"reply_to":    req.ReplyTo,
 		"from":        req.From,
 		"draft_id":    req.DraftID,
-		"attachments": req.Attachments,
+		"attachments": attachments,
 		"encrypt":     req.Encrypt,
 		"plain":       req.Plain,
 	}

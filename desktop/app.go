@@ -673,12 +673,12 @@ func (a *App) invoke(command string, payload map[string]any) (any, error) {
 		return map[string]any{"ok": true}, nil
 	case "mail.copyImage":
 		return a.copyImage(payload)
-	case "mail.readAttachment":
-		return a.readAttachment(payload)
 	case "composer.readClipboardImage":
 		return a.readClipboardImageAttachment(payload)
-	case "composer.writeMediaFile":
-		return a.writeMediaFile(payload)
+	case "composer.stageAttachment":
+		return a.stageAttachment(payload)
+	case "composer.attachmentDigest":
+		return a.attachmentDigest(payload)
 	case "composer.openAttachment":
 		return a.openComposerAttachment(payload)
 	case "avatar.resolve":
